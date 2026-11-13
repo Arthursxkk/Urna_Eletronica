@@ -2,13 +2,13 @@ package urna;
 
 import java.util.ArrayList;
 
-public class eleicao {
+public class Eleicao {
 
     private ArrayList<Candidato> candidatos;
     private int votosBrancos;
     private int votosNulos;
 
-    public eleicao() {
+    public Eleicao() {
 
         candidatos = new ArrayList<Candidato>();
         votosBrancos = 0;
