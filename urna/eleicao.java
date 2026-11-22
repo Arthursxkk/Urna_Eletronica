@@ -15,10 +15,14 @@ public class Eleicao {
         votosNulos = 0;
 
         // Candidatos FICTÍCIOS: troque pelos da sua turma ou cidade
-        candidatos.add(new Candidato("11", "Ana Souza", "Partido do Sol"));
-        candidatos.add(new Candidato("22", "Bruno Lima", "Partido da Lua"));
-        candidatos.add(new Candidato("33", "Carla Mendes", "Partido do Mar"));
-        candidatos.add(new Candidato("44", "Diego Rocha", "Partido da Serra"));
+        candidatos.add(new Candidato("11", "Ana Souza", "Partido do Sol",
+                "/urna_imagens/11.png"));
+        candidatos.add(new Candidato("22", "Bruno Lima", "Partido da Lua",
+                "/urna_imagens/22.png"));
+        candidatos.add(new Candidato("33", "Carla Mendes", "Partido do Mar",
+                "/urna_imagens/33.png"));
+        candidatos.add(new Candidato("44", "Diego Rocha", "Partido da Serra",
+                "/urna_imagens/44.png"));
 
     }
 

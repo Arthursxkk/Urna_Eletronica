@@ -1,4 +1,5 @@
 package urna;
+
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -13,10 +14,15 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.Timer;
+import javax.swing.ImageIcon;
+import java.net.URL; // NOVO
+import java.awt.Image; // NOVO
 
 public class TelaUrna extends JFrame {
 
     private static final Color CINZA = new Color(60, 60, 60);
+    private static final int LARGURA_FOTO = 120; // NOVO
+    private static final int ALTURA_FOTO = 160; // NOVO
 
     // Dados da eleição (recebidos da tela inicial)
     private Eleicao eleicao;
@@ -28,14 +34,14 @@ public class TelaUrna extends JFrame {
 
     // Componentes do visor
     private JLabel lbSeuVoto, lbCargo, lbDigito1, lbDigito2;
-    private JLabel lbNome, lbPartido, lbAviso;
-    private JPanel painelDisplay, painelDigitos;
+    private JLabel lbNome, lbPartido, lbAviso, lbFoto; // lbFoto NOVO
+    private JPanel painelDisplay, painelDigitos, painelFoto, painelCentro; // 2 NOVOS
 
     // Componentes do teclado
     private JPanel painelTeclado, painelNumeros, painelAcoes;
     private JButton[] btNumeros;
     private JButton btBranco, btCorrige, btConfirma;
-       
+
     public TelaUrna(Eleicao eleicao) {
 
         this.eleicao = eleicao;
@@ -77,6 +83,20 @@ public class TelaUrna extends JFrame {
         painelDisplay.add(lbNome);
         painelDisplay.add(lbPartido);
         painelDisplay.add(lbAviso);
+
+        // ---------- FOTO DO CANDIDATO ---------- // NOVO (bloco inteiro)
+        lbFoto = new JLabel("", JLabel.CENTER);
+        lbFoto.setPreferredSize(new Dimension(LARGURA_FOTO, ALTURA_FOTO));
+        lbFoto.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
+        lbFoto.setFont(new Font("Arial", Font.BOLD, 12));
+        painelFoto = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 20));
+        painelFoto.setBackground(Color.WHITE);
+        painelFoto.setPreferredSize(new Dimension(LARGURA_FOTO + 30, ALTURA_FOTO + 50));
+        painelFoto.add(lbFoto);
+        painelCentro = new JPanel(new BorderLayout());
+        painelCentro.add(painelDisplay, BorderLayout.CENTER);
+        painelCentro.add(painelFoto, BorderLayout.EAST);
+
         // ---------- TECLADO NUMÉRICO ---------
         btNumeros = new JButton[10];
 
@@ -119,19 +139,14 @@ public class TelaUrna extends JFrame {
         btCorrige.addActionListener(e -> reiniciar());
         btConfirma.addActionListener(e -> confirmar());
 
-        // ---------- MONTAGEM DA TELA ---------
-        add(painelDisplay, BorderLayout.CENTER);
+        // ---------- MONTAGEM DA TELA ----------
+        add(painelCentro, BorderLayout.CENTER); // ALTERADO (antes: painelDisplay)
         add(painelTeclado, BorderLayout.EAST);
-
-        reiniciar();   // deixa o visor no estado inicial
-
+        reiniciar();
         setTitle("Urna Eletrônica");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setSize(780, 460);
-        setResizable(false);
-        setLocationRelativeTo(null);
+        setSize(960, 460); // ALTERADO (antes: 780)
         setVisible(true);
-
     }
 
     private JLabel criarLabelDigito() {
@@ -200,6 +215,7 @@ public class TelaUrna extends JFrame {
         lbNome.setText("");
         lbPartido.setText("");
         lbAviso.setText("");
+        lbFoto.setVisible(false);
 
         // 3) Preenche conforme a situação atual
         if (votoBranco) {
@@ -210,6 +226,7 @@ public class TelaUrna extends JFrame {
             if (candidatoAtual != null) {
                 lbNome.setText("Nome: " + candidatoAtual.getNome());
                 lbPartido.setText("Partido: " + candidatoAtual.getPartido());
+                mostrarFoto(candidatoAtual);
                 lbAviso.setText("Aperte CONFIRMA para confirmar ou CORRIGE para refazer.");
             } else {
                 lbNome.setText("NÚMERO ERRADO");
@@ -242,6 +259,7 @@ public class TelaUrna extends JFrame {
         lbSeuVoto.setText("");
         lbCargo.setText("FIM");
         painelDigitos.setVisible(false);
+        lbFoto.setVisible(false);
         lbNome.setText("");
         lbPartido.setText("");
         lbAviso.setText("Obrigado por votar!");
@@ -272,6 +290,33 @@ public class TelaUrna extends JFrame {
         btCorrige.setEnabled(ativo);
         btConfirma.setEnabled(ativo);
     }
+
+    private ImageIcon carregarFoto(String caminho) {
+        if (caminho == null) {
+            return null;
+        }
+        URL url = getClass().getResource(caminho);
+        if (url == null) {
+            return null; // arquivo não encontrado dentro do projeto
+        }
+        ImageIcon original = new ImageIcon(url);
+        Image reduzida = original.getImage().getScaledInstance(
+                LARGURA_FOTO, ALTURA_FOTO, Image.SCALE_SMOOTH);
+        return new ImageIcon(reduzida);
+    }
+
+    private void mostrarFoto(Candidato candidato) {
+        ImageIcon icone = carregarFoto(candidato.getCaminhoFoto());
+        if (icone != null) {
+            lbFoto.setIcon(icone);
+            lbFoto.setText("");
+        } else {
+            lbFoto.setIcon(null);
+            lbFoto.setText("SEM FOTO");
+        }
+        lbFoto.setVisible(true);
+    }
+
     public static void main(String[] args) {
         Eleicao eleicao2026 = new Eleicao();
         TelaUrna urna = new TelaUrna(eleicao2026);
