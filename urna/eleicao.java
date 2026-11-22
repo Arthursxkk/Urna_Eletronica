@@ -72,4 +72,15 @@ public class Eleicao {
         copia.sort((a, b) -> Integer.compare(b.getVotos(), a.getVotos()));
         return copia;
     }
+
+    public ArrayList<ItemApuracao> getItensApuracao() {
+        ArrayList<ItemApuracao> itens = new ArrayList<ItemApuracao>();
+        for (Candidato c : candidatos) {
+            String primeiroNome = c.getNome().split(" ")[0];
+            itens.add(new ItemApuracao(primeiroNome, c.getVotos()));
+        }
+        itens.add(new ItemApuracao("Brancos", votosBrancos));
+        itens.add(new ItemApuracao("Nulos", votosNulos));
+        return itens;
+    }
 }
