@@ -16,33 +16,51 @@ public class RelatorioApuracao {
         this.eleicao = eleicao;
     }
 
-    public String gerarTexto() {
+    public String gerarTexto(Cargo cargo, int turno) {
         StringBuilder sb = new StringBuilder();
-        int total = eleicao.getTotalGeral();
-        ArrayList<Candidato> ordenados = eleicao.getCandidatosPorVotos();
-        sb.append(String.format("%-4s %-18s %6s %8s\n", "No", "Candidato", "Votos", "%"));
-        sb.append("------------------------------------------\n");
-        for (Candidato c : ordenados) {
-            sb.append(String.format("%-4s %-18s %6d %7.1f%%\n", c.getNumero(),
-                    c.getNome(), c.getVotos(), percentual(c.getVotos(), total)));
+        int validos = eleicao.getTotalVotosValidos(cargo, turno);
+        int brancos = cargo.getVotosBrancos(turno);
+        int nulos = cargo.getVotosNulos(turno);
+        ArrayList<Candidato> ranking = eleicao.getCandidatosPorVotos(cargo, turno);
+        sb.append("CARGO: " + cargo.getNome() + " - " + turno + "o turno\n\n");
+        sb.append(String.format("%-6s %-18s %6s %10s\n", "No", "Candidato", "Votos", "% válidos"));
+        sb.append("--------------------------------------------\n");
+        for (Candidato c : ranking) {
+            sb.append(String.format("%-6s %-18s %6d %9.1f%%\n", c.getNumero(), c.getNome(),
+                    c.getVotos(turno), percentual(c.getVotos(turno), validos)));
 
         }
-        sb.append("------------------------------------------\n");
-        sb.append(String.format("%-4s %-18s %6d %7.1f%%\n", "", "Brancos",
-                eleicao.getVotosBrancos(), percentual(eleicao.getVotosBrancos(), total)));
-        sb.append(String.format("%-4s %-18s %6d %7.1f%%\n", "", "Nulos",
-                eleicao.getVotosNulos(), percentual(eleicao.getVotosNulos(), total)));
-        sb.append(String.format("%-4s %-18s %6d\n", "", "TOTAL", total));
-        sb.append("\n");
-        if (eleicao.getTotalVotosCandidatos() == 0) {
-            sb.append("Nenhum voto válido registrado até o momento.");
-        } else if (ordenados.size() > 1
-                && ordenados.get(0).getVotos() == ordenados.get(1).getVotos()) {
-            sb.append("EMPATE entre os primeiros colocados.");
-        } else {
-            sb.append("Candidato mais votado: " + ordenados.get(0).getNome());
-        }
+        sb.append("--------------------------------------------\n");
+        sb.append(String.format("%-25s %6d\n", "Votos válidos", validos));
+        sb.append(String.format("%-25s %6d\n", "Brancos", brancos));
+        sb.append(String.format("%-25s %6d\n", "Nulos", nulos));
+        sb.append(String.format("%-25s %6d\n", "TOTAL", validos + brancos + nulos));
+        sb.append("\nSituação: " + gerarSituacao(cargo, turno, ranking, validos));
         return sb.toString();
+    }
+
+    private String gerarSituacao(Cargo cargo, int turno, ArrayList<Candidato> ranking, int validos) {
+        if (validos == 0) {
+            return "nenhum voto válido registrado.";
+        }
+        if (cargo.admiteSegundoTurno() && turno == 1) {
+            if (cargo.isSegundoTurno()) {
+                return "SEGUNDO TURNO entre " + ranking.get(0).getNome()
+                        + " e " + ranking.get(1).getNome() + ".";
+            }
+            return "ELEITO no 1o turno: " + ranking.get(0).getNome() + ".";
+        }
+        if (cargo.admiteSegundoTurno()) { // 2o turno
+            if (ranking.get(0).getVotos(2) == ranking.get(1).getVotos(2)) {
+                return "EMPATE (o desempate não foi implementado).";
+            }
+            return "ELEITO no 2o turno: " + ranking.get(0).getNome() + ".";
+        }
+        ArrayList<Candidato> eleitos = eleicao.getEleitos(cargo);
+        if (eleitos.isEmpty()) {
+            return "nenhum eleito definido (empate ou sem votos).";
+        }
+        return "ELEITOS (critério simplificado: mais votados): " + nomes(eleitos) + ".";
     }
 
     public String gerarTextoCompleto() {
@@ -50,11 +68,46 @@ public class RelatorioApuracao {
         StringBuilder sb = new StringBuilder();
         sb.append("URNA ELETRÔNICA - RELATÓRIO DE APURAÇÃO\n");
         sb.append("Gerado em: " + LocalDateTime.now().format(formato) + "\n");
+        sb.append("Situação da eleição: " + eleicao.getDescricaoFase() + "\n");
         sb.append("==========================================\n\n");
-        sb.append(gerarTexto());
-        sb.append("\n\n==========================================\n");
-        sb.append("Fim do relatório\n");
+        for (int turno = 1; turno <= 2; turno++) {
+            if (!eleicao.isTurnoEncerrado(turno)) {
+                continue; // turno que ainda não terminou não tem relatório
+            }
+            sb.append("########## " + turno + "o TURNO ##########\n\n");
+            for (Cargo cargo : eleicao.getCargosDoTurno(turno)) {
+                sb.append(gerarTexto(cargo, turno));
+                sb.append("\n\n------------------------------------------\n\n");
+            }
+        }
+        sb.append("RESUMO DA ELEIÇÃO\n");
+        for (Cargo cargo : eleicao.getCargos()) {
+            sb.append(String.format("%-18s", cargo.getNome()) + " -> " + resumir(cargo) + "\n");
+        }
+        sb.append("\nFim do relatório\n");
         return sb.toString();
+    }
+
+    private String resumir(Cargo cargo) {
+        ArrayList<Candidato> eleitos = eleicao.getEleitos(cargo);
+        if (!eleitos.isEmpty()) {
+            return nomes(eleitos);
+        }
+        if (cargo.isSegundoTurno() && !eleicao.isTurnoEncerrado(2)) {
+            return "2o turno pendente";
+        }
+        return "sem eleito definido";
+    }
+
+    private String nomes(ArrayList<Candidato> lista) {
+        String texto = "";
+        for (Candidato c : lista) {
+            if (!texto.isEmpty()) {
+                texto += ", ";
+            }
+            texto += c.getNome();
+        }
+        return texto;
     }
 
     public void salvar(File arquivo) throws IOException {

@@ -5,19 +5,17 @@ public class Candidato {
     private String numero;
     private String nome;
     private String partido;
-    private String caminhoFoto;
-    private Cargo cargo; // NOVO
-    private int votos; // índice = turno (1 ou 2) // NOVO
-    private boolean noSegundoTurno; // NOVO
+    private Cargo cargo;
+    private int[] votos; // índice turno (1 ou 2)
+    private boolean noSegundoTurno;
 
-    public Candidato(String numero, String nome, String partido, String caminhoFoto){
+    public Candidato(String numero, String nome, String partido, Cargo cargo) {
         this.numero = numero;
         this.nome = nome;
         this.partido = partido;
-        this.caminhoFoto = caminhoFoto; // NOVO
-        this.cargo = cargo; // NOVO
-        this.votos = votos; // a posição 0 não é usada // NOVO
-        this.noSegundoTurno = false; // NOVO
+        this.cargo = cargo;
+        this.votos = new int[3]; // a posição 0 não é usada
+        this.noSegundoTurno = false;
     }
 
     public String getNumero() {
@@ -32,15 +30,31 @@ public class Candidato {
         return partido;
     }
 
-    public int getVotos() {
-        return votos;
+    public Cargo getCargo() {
+        return cargo;
     }
 
-    public void receberVoto() {
-        votos++;
+    public String getCaminhoFoto() {
+        return "/urna_imagens/" + cargo.getSigla() + "_" + numero + ".png";
     }
 
-    public String getCaminhoFoto() { // NOVO
-        return caminhoFoto;
+    public int getVotos(int turno) {
+        return votos[turno];
+    }
+
+    public void receberVoto(int turno) {
+        votos[turno]++;
+    }
+
+    public boolean isNoSegundoTurno() {
+        return noSegundoTurno;
+    }
+
+    public void classificarParaSegundoTurno() {
+        noSegundoTurno = true;
+    }
+
+    public boolean isDisputando(int turno) {
+        return turno == 1 || noSegundoTurno;
     }
 }

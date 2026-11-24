@@ -11,9 +11,11 @@ public abstract class PainelGrafico extends JPanel {
         new Color(243, 156, 18), new Color(142, 68, 173), new Color(22, 160, 133),
         new Color(127, 140, 141), new Color(52, 73, 94)
     };
+    private String titulo;
     private ArrayList<ItemApuracao> itens;
 
     public PainelGrafico() {
+        titulo = "";
         itens = new ArrayList<ItemApuracao>();
         setBackground(Color.WHITE);
     }
@@ -47,5 +49,13 @@ public abstract class PainelGrafico extends JPanel {
 
     protected Color getCor(int indice) {
         return CORES[indice % CORES.length];
+    }
+
+    public void setTitulo(String titulo) {
+        this.titulo = titulo;
+    }
+
+    protected String getTitulo() {
+        return titulo;
     }
 }
